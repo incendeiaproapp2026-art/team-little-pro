@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "appConfig": {
+      "title": "App Configuration",
+      "description": "Global configuration for the application layout, style, and features.",
+      "type": "object",
+      "properties": {
+        "groupName": { "type": "string" },
+        "logoUrl": { "type": "string" },
+        "primaryColor": { "type": "string" },
+        "secondaryColor": { "type": "string" },
+        "fontFamily": { "type": "string" },
+        "activeTabs": { "type": "array", "items": { "type": "string" } },
+        "banners": { "type": "array", "items": { "type": "string" } },
+        "mural": { "type": "string" },
+        "uiStyle": {
+          "type": "object",
+          "properties": {
+            "borderRadius": { "type": "string" },
+            "buttonStyle": { "type": "string", "enum": ["glass", "solid", "brutalist", "neon"] },
+            "animationsEnabled": { "type": "boolean" },
+            "headerStyle": { "type": "string", "enum": ["minimal", "massive"] },
+            "smokeEnabled": { "type": "boolean" },
+            "fireEnabled": { "type": "boolean" },
+            "vibrationEnabled": { "type": "boolean" },
+            "particlesEnabled": { "type": "boolean" }
+          }
+        },
+        "features": {
+          "type": "object",
+          "properties": {
+            "geminiEnabled": { "type": "boolean" },
+            "galleryEnabled": { "type": "boolean" },
+            "storeEnabled": { "type": "boolean" },
+            "chatEnabled": { "type": "boolean" },
+            "notificationsEnabled": { "type": "boolean" },
+            "eventsEnabled": { "type": "boolean" }
+          }
+        },
+        "version": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["groupName", "version", "updatedAt"]
+    },
+    "configHistory": {
+      "title": "Configuration History",
+      "description": "Historical versions of the app configuration.",
+      "type": "object",
+      "properties": {
+        "config": { "$ref": "appConfig" },
+        "archivedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["config", "archivedAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User profile information and settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "nickname": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "graduation": { "type": "string" },
+        "age": { "type": "number" },
+        "capoeiraTime": { "type": "string" },
+        "bio": { "type": "string" },
+        "birthDate": { "type": "string" },
+        "feedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "nickname", "role"]
+    },
+    "NicknameMap": {
+      "title": "Nickname Map",
+      "description": "Mapping from sanitized nickname to user email for login.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" }
+      },
+      "required": ["email"]
+    },
+    "GalleryItem": {
+      "title": "Gallery Item",
+      "description": "A shared photo or video in the group gallery.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string" },
+        "type": { "type": "string", "enum": ["image", "video"] },
+        "description": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "likes": { "type": "array", "items": { "type": "string" } },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["url", "type", "authorUid", "createdAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A comment on a gallery item.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "authorUid", "createdAt"]
+    },
+    "Message": {
+      "title": "Chat Message",
+      "description": "A message sent in the group chat.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "reactions": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorUid", "authorName", "createdAt"]
+    },
+    "StoreItem": {
+      "title": "Store Item",
+      "description": "A product available in the group store.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "imageUrl": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "price", "imageUrl"]
+    },
+    "Master": {
+      "title": "Master",
+      "description": "Profile of a capoeira master.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "nickname": { "type": "string" },
+        "role": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "bio": { "type": "string" },
+        "instagram": { "type": "string" },
+        "facebook": { "type": "string" },
+        "website": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "photoURL", "role"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "A group event, workshop, or training session.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "location": { "type": "string" },
+        "type": { "type": "string", "enum": ["training", "workshop", "roda", "event", "other"] },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "location", "type"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "A record of a payment made by a member.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "paid", "overdue"] },
+        "type": { "type": "string", "enum": ["monthly", "event", "other"] },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "amount", "status", "type"]
+    },
+    "FeeConfig": {
+      "title": "Fee Configuration",
+      "description": "Configuration for standard group fees.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "amount": { "type": "number" },
+        "frequency": { "type": "string", "enum": ["monthly", "one-time"] },
+        "description": { "type": "string" }
+      },
+      "required": ["name", "amount", "frequency"]
+    },
+    "TrainingLog": {
+      "title": "Training Log",
+      "description": "A record of a user's training session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "feeling": { "type": "string" },
+        "duration": { "type": "number" },
+        "type": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "feeling", "duration"]
+    },
+    "AppNotification": {
+      "title": "App Notification",
+      "description": "A notification sent to users.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string", "enum": ["event", "message", "system"] },
+        "link": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "readBy": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["title", "body", "type", "createdAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "A group affiliate or training location.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "mapUrl": { "type": "string" },
+        "contact": { "type": "string" },
+        "trainingDays": { "type": "array", "items": { "type": "string" } },
+        "trainingHours": { "type": "string" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "imageUrl", "location"]
+    },
+    "EventNotice": {
+      "title": "Event Notice",
+      "description": "A notice displayed on the home screen.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "importance": { "type": "string", "enum": ["normal", "high", "urgent"] },
+        "date": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "importance", "date"]
+    }
+  },
+  "firestore": {
+    "/config/current": {
+      "schema": "appConfig",
+      "description": "Current global configuration."
+    },
+    "/configHistory/{historyId}": {
+      "schema": "configHistory",
+      "description": "Historical configurations."
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles."
+    },
+    "/nicknames/{nickname}": {
+      "schema": "NicknameMap",
+      "description": "Nickname to email mapping."
+    },
+    "/gallery/{itemId}": {
+      "schema": "GalleryItem",
+      "description": "Gallery items."
+    },
+    "/gallery/{itemId}/comments/{commentId}": {
+      "schema": "Comment",
+      "description": "Comments on gallery items."
+    },
+    "/chats/main/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Global chat messages."
+    },
+    "/store/{itemId}": {
+      "schema": "StoreItem",
+      "description": "Store items."
+    },
+    "/masters/{masterId}": {
+      "schema": "Master",
+      "description": "Masters profiles."
+    },
+    "/events/{eventId}": {
+      "schema": "Event",
+      "description": "Calendar events."
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Payment records."
+    },
+    "/feeConfigs/{configId}": {
+      "schema": "FeeConfig",
+      "description": "Fee configurations."
+    },
+    "/trainingLogs/{logId}": {
+      "schema": "TrainingLog",
+      "description": "Individual training logs."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "AppNotification",
+      "description": "App-wide notifications."
+    },
+    "/branches/{branchId}": {
+      "schema": "Branch",
+      "description": "Group branches."
+    },
+    "/eventNotices/{noticeId}": {
+      "schema": "EventNotice",
+      "description": "Home screen announcements."
+    }
+  }
+}

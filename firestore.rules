@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email.matches("andercapo0908@.*") || 
+        request.auth.token.email == "incendeiaproapp2026@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'member') == 'admin')
+      );
+    }
+
+    function isNotSuspended() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) || 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') != 'suspended';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.]+$');
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Validation Blueprints
+    
+    function isValidAppConfig(data) {
+      return data.keys().hasAll(['groupName', 'version', 'updatedAt', 'updatedBy']) &&
+             data.groupName is string && data.groupName.size() <= 100 &&
+             data.version is number &&
+             data.updatedAt == request.time &&
+             data.updatedBy == request.auth.uid;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'nickname', 'role']) &&
+             data.uid == request.auth.uid &&
+             data.nickname is string && data.nickname.size() <= 50 &&
+             data.role in ['member', 'admin'];
+    }
+
+    function isValidGalleryItem(data) {
+      return data.keys().hasAll(['url', 'type', 'authorUid', 'createdAt']) &&
+             data.url is string && data.url.size() <= 1000 &&
+             data.type in ['image', 'video'] &&
+             data.authorUid == request.auth.uid &&
+             data.createdAt == request.time &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+             (!('likes' in data) || (data.likes is list && data.likes.size() <= 1000));
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['text', 'authorUid', 'createdAt']) &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 500 &&
+             data.authorUid == request.auth.uid &&
+             data.createdAt == request.time;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['authorUid', 'authorName', 'createdAt']) &&
+             data.authorUid == request.auth.uid &&
+             data.authorName is string && data.authorName.size() <= 100 &&
+             data.createdAt == request.time &&
+             (!('text' in data) || (data.text is string && data.text.size() <= 3000)) &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 1000));
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['userId', 'amount', 'status', 'type']) &&
+             data.userId is string &&
+             data.amount is number && data.amount >= 0 &&
+             data.status in ['pending', 'paid', 'overdue'] &&
+             data.type in ['monthly', 'event', 'other'];
+    }
+
+    function isValidTrainingLog(data) {
+      return data.keys().hasAll(['userId', 'date', 'feeling', 'duration']) &&
+             data.userId == request.auth.uid &&
+             data.date is timestamp &&
+             data.feeling is string && data.feeling.size() <= 50 &&
+             data.duration is number && data.duration >= 0;
+    }
+
+    // ===============================================================
+    // Match Blocks
+    // ===============================================================
+
+    match /config/current {
+      allow read: if true;
+      allow write: if isAdmin() && isValidAppConfig(incoming());
+    }
+
+    match /configHistory/{historyId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow list: if isAdmin();
+      allow get: if isSignedIn();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming());
+      allow update: if isSignedIn() && isNotSuspended() && (
+        // Self-update: allow changing anything except role (unless they are already admin)
+        (isOwner(userId) && 
+         (existing().role == 'admin' || incoming().role == existing().role) && 
+         incoming().uid == existing().uid) ||
+        // Admin update
+        (isAdmin())
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /nicknames/{nickname} {
+      allow read: if true;
+      allow create: if isSignedIn() && incoming().email == request.auth.token.email && isValidId(nickname);
+    }
+
+    match /gallery/{itemId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isNotSuspended() && isValidGalleryItem(incoming());
+      allow update: if isSignedIn() && isNotSuspended() && (
+        (existing().authorUid == request.auth.uid && 
+         incoming().url == existing().url && 
+         incoming().type == existing().type &&
+         incoming().authorUid == existing().authorUid &&
+         incoming().createdAt == existing().createdAt) ||
+        (incoming().diff(existing()).affectedKeys().hasOnly(['likes']) && 
+         (incoming().likes.size() == existing().likes.size() + 1 || incoming().likes.size() == existing().likes.size() - 1) &&
+         (incoming().likes.hasAll(existing().likes) || existing().likes.hasAll(incoming().likes))) ||
+        (incoming().diff(existing()).affectedKeys().hasOnly(['reactions'])) ||
+        isAdmin()
+      );
+      allow delete: if isSignedIn() && (existing().authorUid == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() && isNotSuspended() && isValidComment(incoming());
+        allow delete: if isSignedIn() && (existing().authorUid == request.auth.uid || isAdmin());
+      }
+    }
+
+    match /chats/main/messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isNotSuspended() && isValidMessage(incoming());
+      allow update: if isSignedIn() && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['reactions']) ||
+        isAdmin()
+      );
+      allow delete: if isSignedIn() && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /store/{itemId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /masters/{masterId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() && isValidPayment(incoming());
+      allow update: if isAdmin() && isValidPayment(incoming()) && (
+        existing().status != 'paid' || incoming().status == 'paid'
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /feeConfigs/{configId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /trainingLogs/{logId} {
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidTrainingLog(incoming());
+      allow update: if isSignedIn() && isOwner(existing().userId) && isValidTrainingLog(incoming());
+      allow delete: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['readBy']);
+      allow delete: if isAdmin();
+    }
+
+    match /branches/{branchId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /eventNotices/{noticeId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
